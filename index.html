@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -6,47 +5,95 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Chess Game</title>
 <style>
-*{box-sizing:border-box}
-body{
- margin:0;background:linear-gradient(135deg,#101827,#26374b);
- color:white;font-family:Arial;text-align:center;padding:20px;
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: linear-gradient(135deg, #101827, #26374b);
+  color: white;
+  font-family: Arial, sans-serif;
+  text-align: center;
+  padding: 20px;
 }
-h1{font-size:36px;margin:10px}
-#status{font-size:20px;margin:15px}
-.board{
- width:min(92vw,560px);
- display:grid;grid-template-columns:repeat(8,1fr);
- margin:15px auto;border:7px solid #17212e;
- border-radius:5px;overflow:hidden;
- box-shadow:0 12px 35px #0008;
+
+h1 {
+  font-size: 36px;
+  margin: 10px;
 }
-.square{
- aspect-ratio:1;display:flex;align-items:center;
- justify-content:center;position:relative;
- font-size:clamp(28px,8vw,62px);
- cursor:pointer;user-select:none;
+
+#status {
+  font-size: 20px;
+  margin: 15px;
 }
-.light{background:#f0d9b5}
-.dark{background:#956b48}
-.white{color:#fff;text-shadow:1px 2px 3px #222}
-.black{color:#151515;text-shadow:1px 1px 2px white}
-.selected{background:#e5cf35!important}
-.possible:after{
- content:"";position:absolute;width:25%;height:25%;
- background:#245d31aa;border-radius:50%;
+
+.board {
+  width: min(92vw, 560px);
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  margin: 15px auto;
+  border: 7px solid #17212e;
+  border-radius: 5px;
+  overflow: hidden;
+  box-shadow: 0 12px 35px #0008;
 }
-.capture:after{
- content:"";position:absolute;inset:4px;
- border:5px solid #d53b35aa;border-radius:50%;
+
+.square {
+  aspect-ratio: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  font-size: clamp(28px, 8vw, 62px);
+  cursor: pointer;
+  user-select: none;
 }
-button{
- padding:12px 20px;margin:5px;border:0;
- border-radius:8px;background:#e4ad42;
- font-size:16px;font-weight:bold;cursor:pointer;
+
+.light { background: #f0d9b5; }
+.dark { background: #956b48; }
+.white { color: #fff; text-shadow: 1px 2px 3px #222; }
+.black { color: #151515; text-shadow: 1px 1px 2px white; }
+.selected { background: #e5cf35 !important; }
+
+.possible:after {
+  content: "";
+  position:absolute;
+  width:25%;
+  height:25%;
+  background:#245d31aa;
+  border-radius:50%;
 }
-button:hover{background:#ffd36d}
-#moves{max-width:560px;margin:15px auto;color:#ddd}
-#promotion{display:none;margin:15px}
+
+.capture:after {
+  content:"";
+  position:absolute;
+  inset:4px;
+  border:5px solid #d53b35aa;
+  border-radius:50%;
+}
+
+button {
+  padding:12px 20px;
+  margin:5px;
+  border:0;
+  border-radius:8px;
+  background:#e4ad42;
+  font-size:16px;
+  font-weight:bold;
+  cursor:pointer;
+}
+
+button:hover { background:#ffd36d; }
+
+#moves {
+  max-width:560px;
+  margin:15px auto;
+  color:#ddd;
+}
+
+#promotion {
+  display:none;
+  margin:15px;
+}
 </style>
 </head>
 <body>
@@ -56,263 +103,437 @@ button:hover{background:#ffd36d}
 <div class="board" id="board"></div>
 
 <div id="promotion">
- <p>Choose promotion:</p>
- <button onclick="promote('q')">Queen ♕</button>
- <button onclick="promote('r')">Rook ♖</button>
- <button onclick="promote('b')">Bishop ♗</button>
- <button onclick="promote('n')">Knight ♘</button>
+  <p>Choose promotion:</p>
+  <button onclick="promote('q')">Queen ♕</button>
+  <button onclick="promote('r')">Rook ♖</button>
+  <button onclick="promote('b')">Bishop ♗</button>
+  <button onclick="promote('n')">Knight ♘</button>
 </div>
 
 <div>
- <button onclick="undo()">↩ Undo</button>
- <button onclick="restart()">🔄 Restart</button>
+  <button onclick="undo()">↩ Undo</button>
+  <button onclick="restart()">🔄 Restart</button>
 </div>
+
 <div id="moves">Moves: </div>
 
 <script>
-const initial=[
-"rnbqkbnr",
-"pppppppp",
-"........",
-"........",
-"........",
-"........",
-"PPPPPPPP",
-"RNBQKBNR"
+const initial = [
+  "rnbqkbnr",
+  "pppppppp",
+  "........",
+  "........",
+  "........",
+  "........",
+  "PPPPPPPP",
+  "RNBQKBNR"
 ];
 
-const symbols={
-K:"♔",Q:"♕",R:"♖",B:"♗",N:"♘",P:"♙",
-k:"♚",q:"♛",r:"♜",b:"♝",n:"♞",p:"♟"
+const symbols = {
+  K:"♔", Q:"♕", R:"♖", B:"♗", N:"♘", P:"♙",
+  k:"♚", q:"♛", r:"♜", b:"♝", n:"♞", p:"♟"
 };
 
-let board,turn,selected,moves,history,ep,rights,promotion;
+let board, turn, selected, moves, history, ep, rights, promotion;
 
-function restart(){
- board=initial.map(r=>r.split(""));
- turn="w";selected=null;moves=[];
- history=[];ep=null;promotion=null;
- rights={K:true,Q:true,k:true,q:true};
- document.getElementById("promotion").style.display="none";
- render();
+function restart() {
+  board = initial.map(row => row.split(""));
+  turn = "w";
+  selected = null;
+  moves = [];
+  history = [];
+  ep = null;
+  promotion = null;
+  rights = { K:true, Q:true, k:true, q:true };
+
+  document.getElementById("promotion").style.display = "none";
+  render();
 }
 
-function save(){
- history.push({
- board:board.map(r=>r.slice()),
- turn,ep,rights:{...rights},
- moves:moves.slice()
- });
+function save() {
+  history.push({
+    board: board.map(row => row.slice()),
+    turn,
+    ep: ep ? ep.slice() : null,
+    rights: {...rights},
+    moves: moves.slice()
+  });
 }
 
-function color(p){
- if(p===".")return "";
- return p===p.toUpperCase()?"w":"b";
-}
-function inside(r,c){return r>=0&&r<8&&c>=0&&c<8}
-function same(a,b){return a[0]===b[0]&&a[1]===b[1]}
-
-function findKing(side){
- for(let r=0;r<8;r++)for(let c=0;c<8;c++)
- if(board[r][c]===(side==="w"?"K":"k"))return [r,c];
- return null;
+function color(piece) {
+  if (piece === ".") return "";
+  return piece === piece.toUpperCase() ? "w" : "b";
 }
 
-function attacked(r,c,by){
- const pawnDir=by==="w"?-1:1;
- for(let dc of [-1,1]){
- let rr=r-pawnDir,cc=c+dc;
- if(inside(rr,cc)&&board[rr][cc]===(by==="w"?"P":"p"))return true;
- }
- const knight=[[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]];
- for(let [dr,dc] of knight){
- let rr=r+dr,cc=c+dc;
- if(inside(rr,cc)&&board[rr][cc]===(by==="w"?"N":"n"))return true;
- }
- for(let dr=-1;dr<=1;dr++)for(let dc=-1;dc<=1;dc++){
- if(!dr&&!dc)continue;
- let rr=r+dr,cc=c+dc,dist=1;
- while(inside(rr,cc)){
- let p=board[rr][cc];
- if(p!=="."){
- if(color(p)===by){
- let t=p.toLowerCase();
- if(t==="k"&&dist===1)return true;
- if(t==="q"||((dr===0||dc===0)&&t==="r")||
- ((dr!==0&&dc!==0)&&t==="b"))return true;
- }
- break;
- }
- rr+=dr;cc+=dc;dist++;
- }
- }
- return false;
+function inside(row, column) {
+  return row >= 0 && row < 8 && column >= 0 && column < 8;
 }
 
-function inCheck(side){
- let k=findKing(side);
- return k?attacked(k[0],k[1],side==="w"?"b":"w"):true;
+function same(a, b) {
+  return a[0] === b[0] && a[1] === b[1];
 }
 
-function pseudo(r,c){
- let p=board[r][c],s=color(p),t=p.toLowerCase(),out=[];
- if(!s)return out;
- let add=(rr,cc,extra={})=>{
- if(!inside(rr,cc))return false;
- if(color(board[rr][cc])===s)return false;
- if(board[rr][cc].toLowerCase()==="k")return false;
- out.push({from:[r,c],to:[rr,cc],...extra});
- return board[rr][cc]===".";
- };
- if(t==="p"){
- let d=s==="w"?-1:1,start=s==="w"?6:1;
- if(inside(r+d,c)&&board[r+d][c]==="."){
- add(r+d,c);
- if(r===start&&board[r+2*d][c]===".")add(r+2*d,c);
- }
- for(let dc of [-1,1]){
- let rr=r+d,cc=c+dc;
- if(!inside(rr,cc))continue;
- if(color(board[rr][cc])&&color(board[rr][cc])!==s)add(rr,cc);
- else if(ep&&same(ep,[rr,cc]))out.push({from:[r,c],to:[rr,cc],enpassant:true});
- }
- }else if(t==="n"){
- for(let [dr,dc] of [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]])add(r+dr,c+dc);
- }else if(t==="k"){
- for(let dr=-1;dr<=1;dr++)for(let dc=-1;dc<=1;dc++)if(dr||dc)add(r+dr,c+dc);
- if(!inCheck(s)){
- let row=s==="w"?7:0;
- let enemy=s==="w"?"b":"w";
- if(r===row&&c===4){
- if(rights[s==="w"?"K":"k"]&&board[row][7]===(s==="w"?"R":"r")&&board[row][5]==="."&&board[row][6]==="."&&!attacked(row,5,enemy)&&!attacked(row,6,enemy))
- out.push({from:[r,c],to:[row,6],castle:"K"});
- if(rights[s==="w"?"Q":"q"]&&board[row][0]===(s==="w"?"R":"r")&&board[row][1]==="."&&board[row][2]==="."&&board[row][3]==="."&&!attacked(row,3,enemy)&&!attacked(row,2,enemy))
- out.push({from:[r,c],to:[row,2],castle:"Q"});
- }
- }
- }else{
- let dirs=[];
- if(t==="b"||t==="q")dirs.push([-1,-1],[-1,1],[1,-1],[1,1]);
- if(t==="r"||t==="q")dirs.push([-1,0],[1,0],[0,-1],[0,1]);
- for(let [dr,dc] of dirs){
- let rr=r+dr,cc=c+dc;
- while(inside(rr,cc)){
- let empty=add(rr,cc);
- if(!empty)break;
- rr+=dr;cc+=dc;
- }
- }
- }
- return out;
+function findKing(side) {
+  const king = side === "w" ? "K" : "k";
+
+  for (let row = 0; row < 8; row++) {
+    for (let column = 0; column < 8; column++) {
+      if (board[row][column] === king) return [row, column];
+    }
+  }
+
+  return null;
 }
 
-function legal(r,c){
- return pseudo(r,c).filter(m=>{
- let old=board.map(row=>row.slice());
- let oldEp=ep,oldRights={...rights};
- makeRaw(m,"q");
- let good=!inCheck(turn);
- board=old;ep=oldEp;rights=oldRights;
- return good;
- });
+function attacked(row, column, by) {
+  const pawnDirection = by === "w" ? -1 : 1;
+
+  for (const dc of [-1, 1]) {
+    const rr = row - pawnDirection;
+    const cc = column + dc;
+
+    if (
+      inside(rr, cc) &&
+      board[rr][cc] === (by === "w" ? "P" : "p")
+    ) {
+      return true;
+    }
+  }
+
+  const knightMoves = [
+    [-2,-1],[-2,1],[-1,-2],[-1,2],
+    [1,-2],[1,2],[2,-1],[2,1]
+  ];
+
+  for (const [dr, dc] of knightMoves) {
+    const rr = row + dr;
+    const cc = column + dc;
+
+    if (
+      inside(rr, cc) &&
+      board[rr][cc] === (by === "w" ? "N" : "n")
+    ) {
+      return true;
+    }
+  }
+
+  for (let dr = -1; dr <= 1; dr++) {
+    for (let dc = -1; dc <= 1; dc++) {
+      if (!dr && !dc) continue;
+
+      let rr = row + dr;
+      let cc = column + dc;
+      let distance = 1;
+
+      while (inside(rr, cc)) {
+        const piece = board[rr][cc];
+
+        if (piece !== ".") {
+          if (color(piece) === by) {
+            const type = piece.toLowerCase();
+
+            if (type === "k" && distance === 1) return true;
+            if (type === "q") return true;
+            if ((dr === 0 || dc === 0) && type === "r") return true;
+            if (dr !== 0 && dc !== 0 && type === "b") return true;
+          }
+
+          break;
+        }
+
+        rr += dr;
+        cc += dc;
+        distance++;
+      }
+    }
+  }
+
+  return false;
 }
 
-function makeRaw(m,promo){
- let [r,c]=m.from,[rr,cc]=m.to,p=board[r][c];
- board[r][c]=".";
- if(m.enpassant)board[rr+(turn==="w"?1:-1)][cc]=".";
- if(m.castle){
- let row=turn==="w"?7:0;
- if(cc===6){board[row][5]=board[row][7];board[row][7]="."}
- else{board[row][3]=board[row][0];board[row][0]="."}
- }
- board[rr][cc]=m.promotion?(turn==="w"?promo.toUpperCase():promo):p;
- if(p==="K")rights.K=rights.Q=false;
- if(p==="k")rights.k=rights.q=false;
- if(r===7&&c===0)rights.Q=false;
- if(r===7&&c===7)rights.K=false;
- if(r===0&&c===0)rights.q=false;
- if(r===0&&c===7)rights.k=false;
- if(m.enpassant||p.toLowerCase()==="p"&&Math.abs(rr-r)===2)ep=[(r+rr)/2,c];
- else ep=null;
+function inCheck(side) {
+  const king = findKing(side);
+
+  if (!king) return true;
+
+  return attacked(
+    king[0],
+    king[1],
+    side === "w" ? "b" : "w"
+  );
 }
 
-function play(m){
- let p=board[m.from[0]][m.from[1]];
- if(p.toLowerCase()==="p"&&(m.to[0]===0||m.to[0]===7)){
- save();promotion={m};document.getElementById("promotion").style.display="block";return;
- }
- save();
- execute(m);
+function pseudo(row, column) {
+  const piece = board[row][column];
+  const side = color(piece);
+  const type = piece.toLowerCase();
+  const output = [];
+
+  if (!side) return output;
+
+  function add(rr, cc, extra = {}) {
+    if (!inside(rr, cc)) return false;
+    if (color(board[rr][cc]) === side) return false;
+    if (board[rr][cc].toLowerCase() === "k") return false;
+
+    output.push({
+      from:[row,column],
+      to:[rr,cc],
+      ...extra
+    });
+
+    return board[rr][cc] === ".";
+  }
+
+  if (type === "p") {
+    const direction = side === "w" ? -1 : 1;
+    const startRow = side === "w" ? 6 : 1;
+
+    if (inside(row + direction, column) && board[row + direction][column] === ".") {
+      add(row + direction, column);
+
+      if (
+        row === startRow &&
+        board[row + 2 * direction][column] === "."
+      ) {
+        add(row + 2 * direction, column);
+      }
+    }
+
+    for (const dc of [-1, 1]) {
+      const rr = row + direction;
+      const cc = column + dc;
+
+      if (!inside(rr, cc)) continue;
+
+      if (
+        color(board[rr][cc]) &&
+        color(board[rr][cc]) !== side
+      ) {
+        add(rr, cc);
+      } else if (ep && same(ep, [rr, cc])) {
+        output.push({
+          from:[row,column],
+          to:[rr,cc],
+          enpassant:true
+        });
+      }
+    }
+  } else if (type === "n") {
+    const knightMoves = [
+      [-2,-1],[-2,1],[-1,-2],[-1,2],
+      [1,-2],[1,2],[2,-1],[2,1]
+    ];
+
+    for (const [dr, dc] of knightMoves) {
+      add(row + dr, column + dc);
+    }
+  } else if (type === "k") {
+    for (let dr = -1; dr <= 1; dr++) {
+      for (let dc = -1; dc <= 1; dc++) {
+        if (dr || dc) add(row + dr, column + dc);
+      }
+    }
+
+    if (!inCheck(side)) {
+      const homeRow = side === "w" ? 7 : 0;
+      const enemy = side === "w" ? "b" : "w";
+
+      if (row === homeRow && column === 4) {
+        if (
+          rights[side === "w" ? "K" : "k"] &&
+          board[homeRow][7] === (side === "w" ? "R" : "r") &&
+          board[homeRow][5] === "." &&
+          board[homeRow][6] === "." &&
+          !attacked(homeRow, 5, enemy) &&
+          !attacked(homeRow, 6, enemy)
+        ) {
+          output.push({
+            from:[row,column],
+            to:[homeRow,6],
+            castle:"K"
+          });
+        }
+
+        if (
+          rights[side === "w" ? "Q" : "q"] &&
+          board[homeRow][0] === (side === "w" ? "R" : "r") &&
+          board[homeRow][1] === "." &&
+          board[homeRow][2] === "." &&
+          board[homeRow][3] === "." &&
+          !attacked(homeRow, 3, enemy) &&
+          !attacked(homeRow, 2, enemy)
+        ) {
+          output.push({
+            from:[row,column],
+            to:[homeRow,2],
+            castle:"Q"
+          });
+        }
+      }
+    }
+  } else {
+    const directions = [];
+
+    if (type === "b" || type === "q") {
+      directions.push([-1,-1],[-1,1],[1,-1],[1,1]);
+    }
+
+    if (type === "r" || type === "q") {
+      directions.push([-1,0],[1,0],[0,-1],[0,1]);
+    }
+
+    for (const [dr, dc] of directions) {
+      let rr = row + dr;
+      let cc = column + dc;
+
+      while (inside(rr, cc)) {
+        const empty = add(rr, cc);
+
+        if (!empty) break;
+
+        rr += dr;
+        cc += dc;
+      }
+    }
+  }
+
+  return output;
 }
 
-function promote(piece){
- if(!promotion)return;
- let m=promotion.m;
- execute({...m,promotion:true},piece);
- promotion=null;
- document.getElementById("promotion").style.display="none";
+function legal(row, column) {
+  return pseudo(row, column).filter(move => {
+    const oldBoard = board.map(row => row.slice());
+    const oldEp = ep ? ep.slice() : null;
+    const oldRights = {...rights};
+
+    makeRaw(move, "q");
+
+    const good = !inCheck(turn);
+
+    board = oldBoard;
+    ep = oldEp;
+    rights = oldRights;
+
+    return good;
+  });
 }
 
-function execute(m,promo="q"){
- let old=board[m.from[0]][m.from[1]];
- makeRaw(m,promo);
- moves.push((turn==="w"?"White":"Black")+" "+old.toUpperCase()+" "+String.fromCharCode(97+m.to[1])+(8-m.to[0]));
- turn=turn==="w"?"b":"w";
- selected=null;
- render();
+function makeRaw(move, promotionPiece) {
+  const [row, column] = move.from;
+  const [newRow, newColumn] = move.to;
+  const piece = board[row][column];
+
+  const capturedPiece = board[newRow][newColumn];
+
+  board[row][column] = ".";
+
+  if (move.enpassant) {
+    board[newRow + (turn === "w" ? 1 : -1)][newColumn] = ".";
+  }
+
+  if (move.castle) {
+    const homeRow = turn === "w" ? 7 : 0;
+
+    if (newColumn === 6) {
+      board[homeRow][5] = board[homeRow][7];
+      board[homeRow][7] = ".";
+    } else {
+      board[homeRow][3] = board[homeRow][0];
+      board[homeRow][0] = ".";
+    }
+  }
+
+  board[newRow][newColumn] =
+    move.promotion
+      ? (turn === "w" ? promotionPiece.toUpperCase() : promotionPiece)
+      : piece;
+
+  // King moves lose both castling rights.
+  if (piece === "K") rights.K = rights.Q = false;
+  if (piece === "k") rights.k = rights.q = false;
+
+  // Rook moves from a corner lose that side's castling right.
+  if (row === 7 && column === 0) rights.Q = false;
+  if (row === 7 && column === 7) rights.K = false;
+  if (row === 0 && column === 0) rights.q = false;
+  if (row === 0 && column === 7) rights.k = false;
+
+  // Capturing a rook on its corner also removes the corresponding right.
+  if (capturedPiece === "R" && newRow === 7 && newColumn === 0) rights.Q = false;
+  if (capturedPiece === "R" && newRow === 7 && newColumn === 7) rights.K = false;
+  if (capturedPiece === "r" && newRow === 0 && newColumn === 0) rights.q = false;
+  if (capturedPiece === "r" && newRow === 0 && newColumn === 7) rights.k = false;
+
+  if (
+    move.enpassant ||
+    (
+      piece.toLowerCase() === "p" &&
+      Math.abs(newRow - row) === 2
+    )
+  ) {
+    ep = [(row + newRow) / 2, column];
+  } else {
+    ep = null;
+  }
 }
 
-function render(){
- let el=document.getElementById("board");
- el.innerHTML="";
- let possible=selected?legal(...selected):[];
- for(let r=0;r<8;r++)for(let c=0;c<8;c++){
- let sq=document.createElement("div");
- sq.className="square "+((r+c)%2?"dark":"light");
- if(selected&&same(selected,[r,c]))sq.classList.add("selected");
- let target=possible.find(m=>same(m.to,[r,c]));
- if(target)sq.classList.add(board[r][c]==="."?"possible":"capture");
- let p=board[r][c];
- if(p!=="."){
- let span=document.createElement("span");
- span.className=color(p)==="w"?"white":"black";
- span.textContent=symbols[p];sq.appendChild(span);
- }
- sq.onclick=()=>click(r,c);
- el.appendChild(sq);
- }
- let all=[];
- for(let r=0;r<8;r++)for(let c=0;c<8;c++)if(color(board[r][c])===turn)all.push(...legal(r,c));
- let check=inCheck(turn);
- let status=document.getElementById("status");
- if(!all.length)status.textContent=check?"CHECKMATE! "+(turn==="w"?"Black":"White")+" wins!":"STALEMATE! Draw!";
- else status.textContent=(turn==="w"?"White":"Black")+"'s turn"+(check?" — CHECK!":"");
- document.getElementById("moves").textContent="Moves: "+moves.join(" | ");
+function play(move) {
+  const piece = board[move.from[0]][move.from[1]];
+
+  if (
+    piece.toLowerCase() === "p" &&
+    (move.to[0] === 0 || move.to[0] === 7)
+  ) {
+    save();
+    promotion = { m: move };
+    document.getElementById("promotion").style.display = "block";
+    return;
+  }
+
+  save();
+  execute(move);
 }
 
-function click(r,c){
- if(promotion)return;
- let p=board[r][c];
- if(selected){
- let options=legal(...selected).filter(m=>same(m.to,[r,c]));
- if(options.length){play(options[0]);return}
- }
- if(color(p)===turn){selected=[r,c];render()}
- else{selected=null;render()}
+function promote(piece) {
+  if (!promotion) return;
+
+  execute({...promotion.m, promotion:true}, piece);
+  promotion = null;
+  document.getElementById("promotion").style.display = "none";
 }
 
-function undo(){
- if(!history.length)return;
- let h=history.pop();
- board=h.board;turn=h.turn;ep=h.ep;
- rights=h.rights;moves=h.moves;
- selected=null;promotion=null;
- document.getElementById("promotion").style.display="none";
- render();
+function execute(move, promotionPiece = "q") {
+  const oldPiece =
+    board[move.from[0]][move.from[1]];
+
+  makeRaw(move, promotionPiece);
+
+  moves.push(
+    (turn === "w" ? "White " : "Black ") +
+    oldPiece.toUpperCase() +
+    " " +
+    String.fromCharCode(97 + move.to[1]) +
+    (8 - move.to[0])
+  );
+
+  turn = turn === "w" ? "b" : "w";
+  selected = null;
+  render();
 }
 
-restart();
-</script>
-</body>
-</html>
+function render() {
+  const boardElement = document.getElementById("board");
+  boardElement.innerHTML = "";
+
+  const possible =
+    selected ? legal(...selected) : [];
+
+  for (let row = 0; row < 8; row++) {
+    for (let column = 0; column < 8; column++) {
+      const square = document.createElement("div");
+
+      square.className =
+        "square " +
+        ((row + column) % 2 ? "dark" : "light");*
+
